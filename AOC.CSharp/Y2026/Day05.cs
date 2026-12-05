@@ -34,6 +34,8 @@ public class Day05 : AocFixture
             _input.Choose(f => f(item.n) is var x && set.Add(x) ? some(x) : none)
                 .ForEach(x => queue.Enqueue((x, item.depth + 1)));
         }
+
+        Answer.Submit(set.Sum());
     }
 
     [Fact]
