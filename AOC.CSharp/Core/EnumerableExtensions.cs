@@ -4,6 +4,11 @@ public static class EnumerableExtensions
 {
     extension<T>(IEnumerable<T> source)
     {
+        public void ForEach(Action<T> action)
+        {
+            foreach (var item in source) action(item);
+        }
+
         public IEnumerable<TResult> Choose<TResult>(Func<T, Option<TResult>> selector)
         {
             foreach (var item in source)
