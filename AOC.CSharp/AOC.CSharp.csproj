@@ -15,8 +15,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Pillsgood.AdventOfCode" Version="2.2.11-alpha" />
-        <PackageReference Include="Pillsgood.AdventOfCode.Login" Version="2.2.11-alpha" />
+        <PackageReference Include="Pillsgood.AdventOfCode" Version="3.0.12-alpha" />
+        <PackageReference Include="Pillsgood.AdventOfCode.Login" Version="3.0.12-alpha" />
         <PackageReference Include="xunit.v3.mtp-v2" Version="3.2.2"/>
     </ItemGroup>
 
