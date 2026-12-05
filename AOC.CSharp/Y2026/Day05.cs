@@ -31,8 +31,7 @@ public class Day05 : AocFixture
         while (queue.TryDequeue(out var item))
         {
             if (item.depth == 3) continue;
-            _input.Select(f => f(item.n))
-                .Where(set.Add)
+            _input.Choose(f => f(item.n) is var x && set.Add(x) ? some(x) : none)
                 .ForEach(x => queue.Enqueue((x, item.depth + 1)));
         }
     }
@@ -45,8 +44,7 @@ public class Day05 : AocFixture
 
         while (queue.TryDequeue(out var n))
         {
-            _input.Choose(f => f(n) is var x and >= 0 and <= 9999 ? some(x) : none)
-                .Where(set.Add)
+            _input.Choose(f => f(n) is var x and >= 0 and <= 9999 && set.Add(x) ? some(x) : none)
                 .ForEach(queue.Enqueue);
         }
 
