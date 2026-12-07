@@ -2,6 +2,7 @@ global using int2 = AOC.CSharp.Core.Vector2<int>;
 global using long2 = AOC.CSharp.Core.Vector2<long>;
 global using float2 = AOC.CSharp.Core.Vector2<float>;
 global using double2 = AOC.CSharp.Core.Vector2<double>;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 
 namespace AOC.CSharp.Core;
@@ -46,4 +47,18 @@ public readonly struct Vector2<T>(T x, T y) : IVector<Vector2<T>, T>
 
     public static Vector2<T> operator *(T left, Vector2<T> right) =>
         right * left;
+
+    public static Vector2<T> operator /(Vector2<T> left, T right) =>
+        VectorOperations.Divide(in left, right);
+
+    public static Vector2<T> Parse(string s) => Parse(s, null);
+
+    public static Vector2<T> Parse(string s, IFormatProvider? provider) =>
+        VectorOperations.Parse<Vector2<T>, T>(s, provider);
+
+    public static bool TryParse([NotNullWhen(true)] string? s, out Vector2<T> result) =>
+        TryParse(s, null, out result);
+
+    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out Vector2<T> result) =>
+        VectorOperations.TryParse<Vector2<T>, T>(s, provider, out result);
 }

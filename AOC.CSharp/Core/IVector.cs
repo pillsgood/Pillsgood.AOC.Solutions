@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -13,7 +14,9 @@ public interface IVector<TSelf, T> :
     IUnaryNegationOperators<TSelf, TSelf>,
     IAdditiveIdentity<TSelf, TSelf>,
     IMultiplicativeIdentity<TSelf, TSelf>,
-    IMultiplyOperators<TSelf, TSelf, TSelf>
+    IMultiplyOperators<TSelf, TSelf, TSelf>,
+    IDivisionOperators<TSelf, T, TSelf>,
+    IParsable<TSelf>
     where T : unmanaged, INumber<T>
     where TSelf : unmanaged, IVector<TSelf, T>
 {
@@ -143,5 +146,63 @@ public static class VectorOperations
         }
 
         return TVector.Create(components);
+    }
+
+    public static TVector Divide<TVector, TNumber>(in TVector left, in TNumber right)
+        where TVector : unmanaged, IVector<TVector, TNumber>
+        where TNumber : unmanaged, INumber<TNumber>
+    {
+        var l = TVector.AsSpan(in left);
+        Span<TNumber> components = stackalloc TNumber[TVector.Size];
+        for (var i = 0; i < components.Length; i++)
+        {
+            components[i] = l[i] / right;
+        }
+
+        return TVector.Create(components);
+    }
+
+    public static TVector Parse<TVector, TNumber>(string s, IFormatProvider? provider)
+        where TVector : unmanaged, IVector<TVector, TNumber>
+        where TNumber : unmanaged, INumber<TNumber> =>
+        TryParse<TVector, TNumber>(s, provider, out var result)
+            ? result
+            : throw new FormatException($"Invalid vector: '{s}'");
+
+    public static bool TryParse<TVector, TNumber>([NotNullWhen(true)] string? s, IFormatProvider? provider,
+        out TVector result)
+        where TVector : unmanaged, IVector<TVector, TNumber>
+        where TNumber : unmanaged, INumber<TNumber>
+    {
+        result = default;
+        if (s is null)
+        {
+            return false;
+        }
+
+        var span = s.AsSpan().Trim();
+        if (span is ['(', .. var inner, ')'])
+        {
+            span = inner;
+        }
+
+        Span<TNumber> components = stackalloc TNumber[TVector.Size];
+        var count = 0;
+        foreach (var range in span.Split(','))
+        {
+            if (count == components.Length ||
+                !TNumber.TryParse(span[range].Trim(), provider, out components[count++]))
+            {
+                return false;
+            }
+        }
+
+        if (count != components.Length)
+        {
+            return false;
+        }
+
+        result = TVector.Create(components);
+        return true;
     }
 }
