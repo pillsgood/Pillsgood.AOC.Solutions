@@ -5,21 +5,17 @@ namespace AOC.CSharp.Y2026;
 
 public partial class Day07 : AocFixture
 {
-    private record struct Term(string Variable, double Coefficient);
-
-    private record Equation(Term[] Terms, int2 Rhs);
-
     private readonly Equation[] _input =
     [
         .. Input.Get<string[]>()
             .Select(str => str switch
             {
                 _ when Patterns.Constant.Match(str) is { Success: true, Groups: [_, { Value: var t }, { Value: var p }] }
-                    => new Equation([new Term(t, 1)], int2.Parse(p)),
+                    => Equation.Create(double2.Parse(p), [(t, 1)]),
                 _ when Patterns.Offset.Match(str) is { Success: true, Groups: [_, { Value: var t }, { Value: var d }, { Value: var s }] }
-                    => new Equation([new Term(t, 1), new Term(s, -1)], int2.Parse(d)),
+                    => Equation.Create(double2.Parse(d), [(t, 1), (s, -1)]),
                 _ when Patterns.Between.Match(str) is { Success: true, Groups: [_, { Value: var t }, { Value: var a }, { Value: var b }] }
-                    => new Equation([new Term(t, 2), new Term(a, -1), new Term(b, -1)], default),
+                    => Equation.Create(default, [(t, 2), (a, -1), (b, -1)]),
                 _ => throw new ArgumentException($"Invalid input: {str}")
             })
     ];
@@ -40,50 +36,55 @@ public partial class Day07 : AocFixture
 
     private int2 Solve(string target)
     {
-        const double tolerance = 1e-9;
-        var columns = _input
-            .SelectMany(e => e.Terms, (_, term) => term.Variable)
-            .Distinct()
-            .Index()
-            .ToDictionary(x => x.Item, x => x.Index);
+        List<Equation> pending = [.. _input];
+        var solved = new Dictionary<string, Equation>();
 
-        var n = columns.Count;
-
-        List<double[]> pending =
-        [
-            .. _input.Select(e =>
-            {
-                var row = new double[n + 2];
-                foreach (var (name, coef) in e.Terms) row[columns[name]] += coef;
-                (row[n], row[n + 1]) = (e.Rhs.x, e.Rhs.y);
-                return row;
-            })
-        ];
-
-        var pivots = new Dictionary<int, double[]>();
-        for (var c = 0; c < n; c++)
+        foreach (var variable in _input.SelectMany(e => e.Terms.Keys).Distinct())
         {
-            var pivot = pending.MaxBy(r => Math.Abs(r[c]));
-            if (pivot is null || Math.Abs(pivot[c]) < tolerance) continue;
+            var candidate = pending.Where(e => e[variable] != 0).MaxBy(e => Math.Abs(e[variable]));
+            if (candidate is null) continue;
 
-            pending.Remove(pivot);
-            var scale = pivot[c];
-            for (var k = 0; k < pivot.Length; k++) pivot[k] /= scale;
+            pending.Remove(candidate);
+            var pivot = candidate / candidate[variable];
 
-            foreach (var row in pending.Concat(pivots.Values))
-            {
-                var f = row[c];
-                for (var k = 0; k < row.Length; k++) row[k] -= f * pivot[k];
-            }
+            pending = [.. pending.Select(Eliminate)];
+            foreach (var (v, e) in solved.ToList()) solved[v] = Eliminate(e);
+            solved[variable] = pivot;
 
-            pivots[c] = pivot;
+            Equation Eliminate(Equation e) => e[variable] == 0 ? e : e - pivot * e[variable];
         }
 
-        var t = columns[target];
-        if (!pivots.TryGetValue(t, out var solved) || Enumerable.Range(0, n).Any(k => k != t && Math.Abs(solved[k]) > tolerance))
-            throw new InvalidOperationException($"{target} is underdetermined");
+        return solved.GetValueOrDefault(target) is { Terms.Count: 1, Rhs: var p }
+            ? new int2((int)Math.Round(p.x), (int)Math.Round(p.y))
+            : throw new InvalidOperationException($"{target} is underdetermined");
+    }
 
-        return new int2((int)Math.Round(solved[n]), (int)Math.Round(solved[n + 1]));
+    private sealed record Equation(IReadOnlyDictionary<string, double> Terms, double2 Rhs)
+    {
+        private const double Tolerance = 1e-9;
+
+        public double this[string variable] => Terms.GetValueOrDefault(variable);
+
+        public static Equation Create(double2 rhs, (string Variable, double Coefficient)[] terms)
+        {
+            var dict = new Dictionary<string, double>();
+            foreach (var (variable, coefficient) in terms) dict[variable] = dict.GetValueOrDefault(variable) + coefficient;
+            return new Equation(dict, rhs);
+        }
+
+        public static Equation operator *(Equation e, double s) => new(e.Terms.ToDictionary(t => t.Key, t => t.Value * s), e.Rhs * s);
+
+        public static Equation operator /(Equation e, double s) => e * (1 / s);
+
+        public static Equation operator -(Equation a, Equation b)
+        {
+            var terms = new Dictionary<string, double>(a.Terms);
+            foreach (var (variable, coefficient) in b.Terms) terms[variable] = terms.GetValueOrDefault(variable) - coefficient;
+            foreach (var (variable, coefficient) in terms)
+                if (Math.Abs(coefficient) < Tolerance)
+                    terms.Remove(variable);
+            return new Equation(terms, a.Rhs - b.Rhs);
+        }
     }
 
     private static partial class Patterns
