@@ -16,30 +16,19 @@ public partial class Day08 : AocFixture
     [Fact]
     public void Part1()
     {
-        var size = _input.start + _input.length - 1;
-        Span<char> buffer = stackalloc char[size];
-        _input.seed.CopyTo(buffer);
-        buffer[^1] = (char)0;
-
-        for (int i = 0; buffer[^1] == 0; i++)
-        {
-            var src = buffer[i .. (2 * i + 1)];
-            var dst = buffer[(_input.seed.Length + i * (i + 1) / 2)..];
-            src.Reverse();
-            src[..Math.Min(src.Length, dst.Length)].CopyTo(dst);
-            src.Reverse();
-        }
-
-        Answer.Submit(buffer[^_input.length..].ToString());
+        var password = Solve(_input.seed, _input.start - 1, _input.length);
+        Answer.Submit(password);
     }
 
     [Fact]
     public void Part2()
     {
-        var length = _input.length;
-        var state = (_input.seed, start: _input.start + 100000000000000 - 1);
+        var password = Solve(_input.seed, _input.start + 100000000000000 - 1, _input.length);
+        Answer.Submit(password);
+    }
 
-        var password = string.Create(length, state, static (span, state) =>
+    private static string Solve(string seed, long start, int length) =>
+        string.Create(length, (seed, start), static (span, state) =>
         {
             for (var i = 0; i < span.Length; i++)
             {
@@ -54,9 +43,6 @@ public partial class Day08 : AocFixture
                 span[i] = state.seed[(int)position];
             }
         });
-
-        Answer.Submit(password);
-    }
 
     [GeneratedRegex(@"Seed: (\w+).*start: (\d+).*length: (\d+)", RegexOptions.Singleline)]
     private static partial Regex InputPattern { get; }
